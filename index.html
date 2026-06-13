@@ -1,0 +1,850 @@
+Aqui está o código completo. Mantive a estrutura intacta, sem alterar nenhum texto ou o modelo dos relógios acumulados, e acrescentei a barra de controle fixa no rodapé de todas as páginas (ela só aparece após clicar em "Iniciar Experiência").
+
+Adicionei os botões de **Voltar**, **Pausar/Play**, **Avançar** e a exibição do nome da música atual. Também configurei para que as músicas parem automaticamente sempre que você der `Play` em qualquer um dos vídeos do site.
+
+### Código Completo Atualizado:
+
+```html
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BIANCA ❤️ MÁRCIO</title>
+
+    <style>
+        /* ==========================================================================
+           BLOCO 1: CONFIGURAÇÕES GERAIS E FUNDO DO SITE
+           ========================================================================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+        body {
+            background: linear-gradient(180deg, #120018, #1a0022, #0c0c0c);
+            color: white;
+            overflow-x: hidden;
+            min-height: 100vh;
+            padding-bottom: 90px; /* Espaço para a barra de música não cobrir o conteúdo */
+        }
+
+        /* TELA INICIAL DE BOAS-VINDAS (OCUPA A TELA TODA ANTES DO CLIQUE) */
+        #tela-introducao {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(135deg, #120018, #07000d, #000000);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+        #tela-introducao.escondida {
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(1.05);
+        }
+
+        /* CONTEÚDO DO SITE (COMEÇA OCULTO E SE REVELA DEPOIS) */
+        #conteudo-site {
+            opacity: 0;
+            transition: opacity 1s ease;
+            display: none;
+        }
+        #conteudo-site.visivel {
+            display: block;
+            opacity: 1;
+        }
+
+        /* ==========================================================================
+           BLOCO 2: VISUAL DA CAPA (HEADER)
+           ========================================================================== */
+        header {
+            height: 60vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            background: linear-gradient(rgba(0,0,0,0.4), rgba(18, 0, 24, 0.95)), url("fotos/capa.jpg");
+            background-size: cover;
+            background-position: center;
+            position: relative;
+        }
+        header h1 {
+            font-size: 42px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 15px rgba(0,0,0,0.6);
+        }
+        header p {
+            font-size: 18px;
+            opacity: 0.9;
+            margin-bottom: 25px;
+        }
+        .botao {
+            padding: 16px 35px;
+            font-size: 18px;
+            font-weight: bold;
+            border: none;
+            border-radius: 40px;
+            background: #ff2d7a;
+            color: white;
+            cursor: pointer;
+            transition: 0.3s ease;
+            box-shadow: 0 4px 15px rgba(255, 45, 122, 0.4);
+        }
+        .botao:hover {
+            transform: scale(1.05);
+            background: #ff5da2;
+            box-shadow: 0 6px 20px rgba(255, 45, 122, 0.6);
+        }
+
+        /* ==========================================================================
+           BLOCO 3: MENU DE ABAS FIXO (TABS)
+           ========================================================================== */
+        .abas-container {
+            display: flex;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.03);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+        .aba-btn {
+            background: none;
+            border: none;
+            color: rgba(255, 255, 255, 0.6);
+            padding: 15px 20px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s ease;
+            position: relative;
+        }
+        .aba-btn:hover { color: white; }
+        .aba-btn.ativa { color: #ff2d7a; }
+        .aba-btn.ativa::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: #ff2d7a;
+            border-radius: 3px 3px 0 0;
+        }
+
+        /* ==========================================================================
+           BLOCO 4: COMPORTAMENTO DAS ABAS (MOSTRAR/ESCONDER)
+           ========================================================================== */
+        .conteudo-aba {
+            display: none;
+            animation: fadeIn 0.5s ease forwards;
+        }
+        .conteudo-aba.ativo { display: block; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        section {
+            padding: 40px 20px;
+            text-align: center;
+            max-width: 750px;
+            margin: auto;
+        }
+        h2 {
+            margin-bottom: 25px;
+            font-size: 24px;
+            font-weight: 600;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* ==========================================================================
+           BLOCO 5: CAIXAS DOS CONTADORES (RELÓGIOS IDÊNTICOS À FOTO)
+           ========================================================================== */
+        .relogio-container { margin-bottom: 35px; }
+        .relogio-titulo {
+            font-size: 18px;
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+            text-shadow: 1px 1px 5px rgba(0, 0, 0, 0.8);
+        }
+        .contador-box {
+            font-size: 21px;
+            color: #ffffff;
+            font-weight: 500;
+            line-height: 2; 
+            padding: 45px 25px;
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6);
+            background-size: cover;
+            background-position: center;
+            position: relative;
+            overflow: hidden;
+            text-align: center;
+        }
+        #fundo-namoro {
+            background-image: linear-gradient(rgba(18, 0, 24, 0.75), rgba(0, 0, 0, 0.85)), url("fotos/fundo_namoro.jpg");
+        }
+        #fundo-casamento {
+            background-image: linear-gradient(rgba(18, 0, 24, 0.75), rgba(0, 0, 0, 0.85)), url("fotos/fundo_casamento.jpg");
+        }
+        .contador-box strong {
+            color: #ff3b8b; 
+            font-size: 26px;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(255, 59, 139, 0.4);
+        }
+
+        /* ==========================================================================
+           BLOCO 6: CARDS DA HISTÓRIA (TIMELINE)
+           ========================================================================== */
+        .timeline {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+        .card {
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 35px 10px;
+            border-radius: 18px;
+            font-size: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            transition: 0.3s ease;
+            background-size: cover;
+            background-position: center;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.5);
+            position: relative;
+        }
+        .timeline .card-pedrita {
+            grid-column: span 3;
+            width: 100%;
+            height: 320px;
+            margin: 0 auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            background-image: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url("fotos/pedrita_historia.jpg");
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+        .card-pedrita i { align-self: flex-start; margin-left: 15px; margin-bottom: 5px; }
+        .card-inicio { background-image: linear-gradient(rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.65)), url("fotos/inicio.jpg"); }
+        .card-caminhada { background-image: linear-gradient(rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.65)), url("fotos/caminhada.jpg"); }
+        .card-casamento { background-image: linear-gradient(rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.65)), url("fotos/casamento.jpg"); }
+        .card i { font-size: 32px; filter: drop-shadow(0px 2px 6px rgba(0,0,0,1)); }
+        .card span { font-weight: 600; text-shadow: 2px 2px 8px rgba(0, 0, 0, 1); }
+        .card:hover { transform: scale(1.02); }
+
+        /* ==========================================================================
+           BLOCO 7: CARROSSEL DE FOTOS EM LOOP (MOMENTOS)
+           ========================================================================== */
+        .slider-loop-container {
+            width: 100%;
+            max-width: 900px;
+            height: 480px;
+            margin: 10px auto;
+            overflow: hidden;
+            position: relative;
+            border-radius: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border: 2px solid rgba(255,255,255,0.1);
+        }
+        .slider-loop-track {
+            display: flex;
+            width: calc(300px * 62); 
+            animation: scrollLoop 45s linear infinite;
+        }
+        .slide-img {
+            width: 300px;
+            height: 480px;
+            flex-shrink: 0;
+        }
+        .slide-img img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        @keyframes scrollLoop {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(calc(-300px * 31)); }
+        }
+
+        /* ==========================================================================
+           BLOCO 8: CARROSSEL EXCLUSIVO DA PEDRITA
+           ========================================================================== */
+        .pedrita-track {
+            display: flex;
+            width: calc(250px * 60); 
+            animation: scrollLoopPedrita 55s linear infinite;
+        }
+        .slide-pedrita {
+            width: 250px;
+            height: 330px;
+            flex-shrink: 0;
+            padding: 5px;
+        }
+        .slide-pedrita img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 15px;
+        }
+        @keyframes scrollLoopPedrita {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(calc(-250px * 30)); } 
+        }
+
+        /* ==========================================================================
+           BLOCO 9: VÍDEOS, CARTA E ANIMAÇÃO DOS CORAÇÕES
+           ========================================================================== */
+        .videos {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+        }
+        video {
+            width: 100%;
+            max-width: 450px;
+            border-radius: 20px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+        }
+        .carta {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 40px 30px;
+            border-radius: 24px;
+            line-height: 1.8;
+            font-size: 16px;
+            text-align: left;
+            color: #f0f0f0;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+        .carta p {
+            margin-bottom: 20px;
+        }
+        footer {
+            padding: 30px;
+            text-align: center;
+            font-size: 13px;
+            opacity: 0.5;
+            margin-bottom: 30px;
+        }
+
+        /* ==========================================================================
+           NOVO BLOCO: CONTROLE FIXO DE MÚSICA (RODAPÉ)
+           ========================================================================== */
+        .barra-musica {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: rgba(18, 0, 24, 0.95);
+            border-top: 2px solid rgba(255, 45, 122, 0.4);
+            padding: 15px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            z-index: 999;
+            backdrop-filter: blur(15px);
+            box-shadow: 0 -5px 25px rgba(0,0,0,0.8);
+        }
+        .info-musica {
+            font-size: 14px;
+            color: #ffffff;
+            font-weight: 500;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+            text-align: center;
+        }
+        .info-musica span {
+            color: #ff3b8b;
+            font-weight: bold;
+        }
+        .botoes-musica {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        .btn-ctrl {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            transition: 0.2s ease;
+            padding: 5px 10px;
+        }
+        .btn-ctrl:hover {
+            color: #ff2d7a;
+            transform: scale(1.1);
+        }
+        .btn-play-pause {
+            background: #ff2d7a;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 10px rgba(255, 45, 122, 0.4);
+        }
+        .btn-play-pause:hover {
+            background: #ff5da2;
+            color: white;
+        }
+
+        /* ==========================================================================
+           BLOCO 10: AJUSTES PARA CELULAR (RESPONSIVIDADE)
+           ========================================================================== */
+        @media (max-width: 580px) {
+            .timeline { grid-template-columns: 1fr; }
+            .timeline .card:nth-child(4) { grid-column: span 1; }
+            .timeline .card-pedrita { height: 230px; }
+            .abas-container { justify-content: flex-start; overflow-x: auto; white-space: nowrap; }
+            .contador-box { font-size: 17px; padding: 35px 15px; }
+            .contador-box strong { font-size: 21px; }
+            .barra-musica { padding: 10px; }
+            .info-musica { font-size: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="tela-introducao">
+    <button class="botao" onclick="iniciarExperiencia()">🎵 Iniciar Experiência</button>
+</div>
+
+<div id="conteudo-site">
+
+    <header>
+        <h1>BIANCA ❤️ MÁRCIO</h1>
+        <p>Nossa contagem de amor eterna</p>
+    </header>
+
+    <div class="abas-container">
+        <button class="aba-btn ativa" onclick="abrirAba(event, 'aba-tempo')">⏳ Nosso Tempo</button>
+        <button class="aba-btn" onclick="abrirAba(event, 'aba-historia')">📖 Nossa História</button>
+        <button class="aba-btn" onclick="abrirAba(event, 'aba-momentos')">📸 Momentos</button>
+        <button class="aba-btn" onclick="abrirAba(event, 'aba-pedrita')">🐶 A Pedrita</button>
+        <button class="aba-btn" onclick="abrirAba(event, 'aba-carta')">💌 Para Você</button>
+    </div>
+
+    <div id="aba-tempo" class="conteudo-aba ativo">
+        <section>
+            <h2>⏳ Nossas Linhas do Tempo</h2>
+            <div class="relogio-container">
+                <div class="relogio-titulo">❤️ Tempo de Relacionamento (Desde 23/05/2015)</div>
+                <div id="fundo-namoro" class="contador-box">
+                    <div id="contador-namoro">Calculando segundos de amor...</div>
+                </div>
+            </div>
+            <div class="relogio-container">
+                <div class="relogio-titulo">💍 Tempo de Casados (Desde 25/07/2025)</div>
+                <div id="fundo-casamento" class="contador-box">
+                    <div id="contador-casamento">Calculando momentos de união...</div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div id="aba-historia" class="conteudo-aba">
+        <section>
+            <h2>📖 Nossa História</h2>
+            <div class="timeline">
+                <div class="card card-inicio"><i>❤️</i><span>Onde tudo começou</span></div>
+                <div class="card card-caminhada"><i>✨</i><span>Nossa caminhada</span></div>
+                <div class="card card-casamento"><i>💍</i><span>Nosso casamento</span></div>
+                <div class="card card-pedrita"><span>Pedrita entrou na família</span><i>🐶</i></div>
+            </div>
+        </section>
+    </div>
+
+    <div id="aba-momentos" class="conteudo-aba">
+        <section style="max-width: 100%; padding-left: 0; padding-right: 0;">
+            <h2>📸 Nossos Momentos</h2>
+            <div class="slider-loop-container">
+                <div class="slider-loop-track">
+                    <div class="slide-img"><img src="fotos/foto1.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto2.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto3.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto4.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto5.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto6.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto7.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto8.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto9.jpeg"></div>
+                    <div class="slide-img"><img src="fotos/foto10.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto11.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto12.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto13.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto14.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto15.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto16.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto17.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto18.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto19.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto20.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto21.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto22.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto23.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto24.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto25.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto26.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto27.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto28.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto29.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto30.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto31.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto1.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto2.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto3.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto4.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto5.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto6.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto7.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto8.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto9.jpeg"></div>
+                    <div class="slide-img"><img src="fotos/foto10.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto11.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto12.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto13.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto14.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto15.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto16.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto17.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto18.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto19.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto20.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto21.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto22.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto23.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto24.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto25.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto26.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto27.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto28.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto29.jpg"></div>
+                    <div class="slide-img"><img src="fotos/foto31.jpg"></div>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <h2>🎥 Nossos Vídeos</h2>
+            <div class="videos">
+                <video controls><source src="videos/video1.mp4" type="video/mp4"></video>
+                <video controls><source src="videos/video2.mp4" type="video/mp4"></video>
+                <video controls><source src="videos/video3.mp4" type="video/mp4"></video>
+                <video controls><source src="videos/video4.mp4" type="video/mp4"></video>
+                <video controls><source src="videos/video5.mp4" type="video/mp4"></video>
+                <video controls><source src="videos/video6.mp4" type="video/mp4"></video>
+                <video controls><source src="videos/video7.mp4" type="video/mp4"></video>
+                <video controls><source src="videos/video8.mp4" type="video/mp4"></video>
+            </div>
+        </section>
+    </div>
+
+    <div id="aba-pedrita" class="conteudo-aba">
+        <section style="max-width: 100%; padding-left: 0; padding-right: 0; padding-bottom: 0;">
+            <h2>🐶 Álbum da Pedrita</h2>
+            <div class="slider-loop-container" style="height: 330px; max-width: 800px;">
+                <div class="pedrita-track">
+                    <div class="slide-pedrita"><img src="fotos/pedrita1.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita2.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita3.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita4.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita5.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita6.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita7.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita8.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita9.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita10.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita11.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita12.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita13.jpeg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita14.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita15.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita16.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita17.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita18.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita19.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita20.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita21.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita22.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita23.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita24.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita25.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita26.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita27.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita28.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita29.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita30.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita1.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita2.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita3.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita4.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita5.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita6.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita7.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita8.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita9.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita10.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita11.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita12.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita13.jpeg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita14.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita15.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita16.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita17.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita18.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita19.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita20.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita21.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita22.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita23.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita24.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita25.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita26.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita27.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita28.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita29.jpg"></div>
+                    <div class="slide-pedrita"><img src="fotos/pedrita30.jpg"></div>
+                </div>
+            </div>
+        </section>
+
+        <section style="padding-top: 10px;">
+            <h2>🎥 Vídeo da Pedrita</h2>
+            <div class="videos">
+                <video controls><source src="videos/pedrita_video.mp4" type="video/mp4"></video>
+            </div>
+            <p style="opacity: 0.8; font-size: 15px; margin-top: 15px;">Nossa cachorrinha, que participou de tantos momentos especiais ❤️</p>
+        </section>
+    </div>
+
+    <div id="aba-carta" class="conteudo-aba">
+        <section>
+            <h2>💌 Para Bianca</h2>
+            <div class="carta">
+                <p style="color: #ff3b8b; font-size: 24px; text-align: center; font-weight: bold; text-shadow: 0 0 10px rgba(255,59,139,0.3);">
+                    11 anos de história, 1 ano de casamento e uma vida inteira pela frente. ❤️
+                </p>
+                
+                <p>Neste Dia dos Namorados, quero homenagear a pessoa que escolho amar todos os dias: você, Bianca.</p>
+                
+                <p>Nossa história começou há 11 anos e, ao longo desse tempo, vivemos momentos inesquecíveis, conquistas, sonhos realizados, desafios, altos e baixos. Como todo relacionamento verdadeiro, enfrentamos dificuldades, aprendemos com os erros e crescemos juntos. Mas, acima de tudo, nunca deixamos de caminhar lado a lado.</p>
+                
+                <p>Você sempre foi muito mais do que minha namorada e esposa. Foi minha amiga, minha companheira, minha parceira de vida e meu porto seguro nos dias difíceis. Seu apoio, carinho e dedicação fizeram e continuam fazendo toda a diferença na minha vida.</p>
+                
+                <p>Este ano celebramos nosso primeiro ano de casamento, um capítulo especial da nossa história, construído sobre uma base sólida de amor, respeito, amizade e cumplicidade. E ao nosso lado está a nossa querida cachorrinha Pedrita, companheira de tantas aventuras, passeios e momentos especiais, enchendo nossa casa de alegria, diversão e muito carinho todos os dias. 🐾</p>
+                
+                <p>Sou grato por cada momento que vivemos, por cada desafio superado e por todos os sonhos que ainda vamos realizar juntos. Que nossa história continue sendo escrita com amor, parceria, risadas e muitas memórias felizes.</p>
+                
+                <p style="color: #ff2d7a; font-size: 18px; font-weight: bold;">Feliz Dia dos Namorados, meu amor. ❤️</p>
+                
+                <p style="color: #ffffff; font-size: 16px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 15px;">
+                    Bianca, obrigado por esses 11 anos de amor, por este primeiro ano de casamento e por fazer da nossa vida uma história que vale a pena ser verdadeiramente vivida todos os dias. E que nós três — você, eu e a nossa fiel companheira de quatro patas, Pedrita — continuemos compartilhando muitos momentos felizes juntos. 
+                </p>
+                
+                <p style="color: #ff3b8b; font-size: 26px; text-align: center; font-weight: bold; margin-top: 15px; text-shadow: 0 0 15px rgba(255,59,139,0.5);">
+                    Eu te amo! 🥰🐾💍✨
+                </p>
+            </div>
+        </section>
+    </div>
+
+    <footer>Feito com amor ❤️</footer>
+
+    <div class="barra-musica">
+        <div class="info-musica">Tocando agora: <span id="nome-da-musica">Carregando...</span></div>
+        <div class="botoes-musica">
+            <button class="btn-ctrl" onclick="musicaAnterior()">⏮️</button>
+            <button class="btn-ctrl btn-play-pause" id="btnPlayPause" onclick="alternarPlayPause()">⏸️</button>
+            <button class="btn-ctrl" onclick="proximaMusica()">⏭️</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+// ==========================================================================
+// CONFIGURAÇÃO DOS ARQUIVOS DE ÁUDIO E NOMES DAS MÚSICAS
+// ==========================================================================
+const listaMusicas = [
+    { caminho: "musica/Soul Mix - Nesta Noite o Amor Chegou (O Rei Leão) - Música Para Casar Disney.mp3", nome: "Nesta Noite o Amor Chegou ❤️" },       
+    { caminho: "musica/Dragon Ball GT - Sorriso Resplandecente - Entrada do noivo no casamento.mp3", nome: "Sorriso Resplandecente ✨" }      
+];
+
+let indiceMusicaAtual = 0;
+const playerAudio = new Audio();
+
+// Atualiza a interface da barra com o nome correto da faixa atual
+function atualizarInterfaceMusica() {
+    document.getElementById("nome-da-musica").textContent = listaMusicas[indiceMusicaAtual].nome;
+    const btn = document.getElementById("btnPlayPause");
+    if (playerAudio.paused) {
+        btn.textContent = "▶️";
+    } else {
+        btn.textContent = "⏸️";
+    }
+}
+
+// Carrega e toca a música com base no índice atual da playlist
+function carregarFaixa(indice) {
+    if (indice >= 0 && indice < listaMusicas.length) {
+        indiceMusicaAtual = indice;
+        playerAudio.src = listaMusicas[indiceMusicaAtual].caminho;
+        playerAudio.play().then(() => {
+            atualizarInterfaceMusica();
+        }).catch(erro => console.log("Erro ao tocar faixa:", erro));
+    }
+}
+
+// Avança de música de forma automática no final
+playerAudio.addEventListener('ended', function() {
+    if (indiceMusicaAtual + 1 < listaMusicas.length) {
+        carregarFaixa(indiceMusicaAtual + 1);
+    } else {
+        carregarFaixa(0); // Coloca em loop se as duas acabarem
+    }
+});
+
+// Funções dos botões da interface de controle
+function alternarPlayPause() {
+    if (playerAudio.paused) {
+        playerAudio.play();
+    } else {
+        playerAudio.pause();
+    }
+    atualizarInterfaceMusica();
+}
+
+function proximaMusica() {
+    let proximo = indiceMusicaAtual + 1;
+    if (proximo >= listaMusicas.length) proximo = 0;
+    carregarFaixa(proximo);
+}
+
+function musicaAnterior() {
+    let anterior = indiceMusicaAtual - 1;
+    if (anterior < 0) anterior = listaMusicas.length - 1;
+    carregarFaixa(anterior);
+}
+
+// ==========================================================================
+// INTERRUPÇÃO DE ÁUDIO QUANDO PLAY NOS VÍDEOS FOR DETECTADO
+// ==========================================================================
+document.addEventListener("DOMContentLoaded", function() {
+    const todosOsVideos = document.querySelectorAll("video");
+    todosOsVideos.forEach(video => {
+        video.addEventListener("play", function() {
+            playerAudio.pause();
+            atualizarInterfaceMusica();
+        });
+    });
+});
+
+// ==========================================================================
+// FUNÇÃO DA PÁGINA INICIAL - TRANSIÇÃO E START DO SITE
+// ==========================================================================
+function iniciarExperiencia() {
+    carregarFaixa(0);
+
+    document.getElementById("tela-introducao").classList.add("escondida");
+    
+    const conteudoReal = document.getElementById("conteudo-site");
+    conteudoReal.classList.add("visivel");
+
+    atualizarOsRelogiosDoSite();
+    setInterval(atualizarOsRelogiosDoSite, 1000);
+}
+
+// ==========================================================================
+// JAVASCRIPT - SISTEMA DE ALTERNAR ABAS
+// ==========================================================================
+function abrirAba(evento, idAba) {
+    const conteudos = document.getElementsByClassName("conteudo-aba");
+    for (let i = 0; i < conteudos.length; i++) { conteudos[i].classList.remove("ativo"); }
+
+    const botoes = document.getElementsByClassName("aba-btn");
+    for (let i = 0; i < botoes.length; i++) { botoes[i].classList.remove("ativa"); }
+
+    document.getElementById(idAba).classList.add("ativo");
+    evento.currentTarget.classList.add("ativa");
+}
+
+// ==========================================================================
+// MOTOR DOS RELÓGIOS DE TEMPO (ESTRUTURA DE ACUMULADOS TOTAIS PRESERVADA)
+// ==========================================================================
+const dataNamoro = new Date("2015-05-23T00:00:00");
+const dataCasamento = new Date("2025-07-25T00:00:00");
+
+function formatarNumero(valor) {
+    return valor.toLocaleString('pt-BR');
+}
+
+function calcularTempoAcumuladoCompleto(dataInicial, elementoId) {
+    const agora = new Date();
+    const diffEmMilissegundos = agora - dataInicial;
+
+    if (diffEmMilissegundos < 0) {
+        document.getElementById(elementoId).innerHTML = "Chegando o grande momento...";
+        return;
+    }
+
+    const segundos = Math.floor(diffEmMilissegundos / 1000);
+    const minutos = Math.floor(segundos / 60);
+    const horas = Math.floor(minutos / 60);
+    const dias = Math.floor(horas / 24);
+    const meses = Math.floor(dias / 30.436875);
+
+    let anos = agora.getFullYear() - dataInicial.getFullYear();
+    let m = agora.getMonth() - dataInicial.getMonth();
+    if (m < 0 || (m === 0 && agora.getDate() < dataInicial.getDate())) {
+        anos--;
+    }
+
+    let txt = `<strong>${formatarNumero(anos)}</strong> anos,<br>`;
+    txt += `<strong>${formatarNumero(meses)}</strong> meses,<br>`;
+    txt += `<strong>${formatarNumero(dias)}</strong> dias,<br>`;
+    txt += `<strong>${formatarNumero(horas)}</strong> horas,<br>`;
+    txt += `<strong>${formatarNumero(minutos)}</strong> minutos e<br>`;
+    txt += `<strong>${formatarNumero(segundos)}</strong> segundos!`;
+
+    document.getElementById(elementoId).innerHTML = txt;
+}
+
+function atualizarOsRelogiosDoSite() {
+    calcularTempoAcumuladoCompleto(dataNamoro, "contador-namoro");
+    calcularTempoAcumuladoCompleto(dataCasamento, "contador-casamento");
+}
+</script>
+</body>
+</html>
+
+```
